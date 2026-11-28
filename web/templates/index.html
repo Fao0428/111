@@ -3,64 +3,54 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>多因子资产轮动 + 市场择时 · 量化交易系统</title>
+<title>多因子资产轮动 + 市场择时 · 带后端 Web 应用</title>
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
-  body {
-    font-family: "Microsoft YaHei", "Segoe UI", sans-serif;
-    background: #f5f6fa;
-    color: #2c3e50;
-    line-height: 1.6;
-  }
-  .container { max-width: 1100px; margin: 0 auto; padding: 30px 20px; }
-  header {
-    background: linear-gradient(135deg, #1a3a5c 0%, #2c5f8a 100%);
-    color: #fff;
-    padding: 40px 30px;
-    border-radius: 12px;
-    margin-bottom: 24px;
-  }
-  header h1 { font-size: 28px; margin-bottom: 8px; }
-  header p { opacity: 0.9; font-size: 15px; }
-  .meta { display: flex; flex-wrap: wrap; gap: 20px; margin-top: 16px; font-size: 13px; }
-  .meta span { background: rgba(255,255,255,0.15); padding: 4px 12px; border-radius: 20px; }
+  body { font-family: "Microsoft YaHei", "Segoe UI", sans-serif; background: #f5f6fa; color: #2c3e50; line-height: 1.6; }
+  .container { max-width: 1120px; margin: 0 auto; padding: 26px 20px; }
+  header { background: linear-gradient(135deg, #1a3a5c 0%, #2c5f8a 100%); color: #fff; padding: 34px 30px; border-radius: 12px; margin-bottom: 20px; }
+  header h1 { font-size: 26px; margin-bottom: 6px; }
+  header p { opacity: .92; font-size: 14px; }
+  .meta { margin-top: 14px; font-size: 13px; }
+  .meta span { background: rgba(255,255,255,.15); padding: 3px 11px; border-radius: 20px; margin-right: 8px; display: inline-block; }
 
-  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-bottom: 24px; }
-  .card {
-    background: #fff; border-radius: 10px; padding: 22px;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.06);
-    border-left: 4px solid #2c5f8a;
-  }
-  .card.green { border-left-color: #27ae60; }
-  .card.red { border-left-color: #c0392b; }
-  .card .label { font-size: 13px; color: #7f8c8d; margin-bottom: 6px; }
-  .card .value { font-size: 30px; font-weight: bold; }
-  .card .sub { font-size: 12px; color: #95a5a6; margin-top: 4px; }
+  .panel { background:#fff; border-radius:10px; padding:18px 20px; margin-bottom:18px; box-shadow:0 2px 8px rgba(0,0,0,.06); }
+  .controls { display:flex; flex-wrap:wrap; gap:14px; align-items:flex-end; }
+  .field { display:flex; flex-direction:column; gap:4px; }
+  .field label { font-size:12px; color:#7f8c8d; }
+  .field input, .field select { padding:7px 10px; border:1px solid #dfe4ea; border-radius:7px; font-size:14px; width:130px; background:#fff; }
+  .field input:focus, .field select:focus { outline:none; border-color:#2c5f8a; }
+  button { padding:8px 22px; border:none; border-radius:7px; background:#1a3a5c; color:#fff; font-size:14px; cursor:pointer; }
+  button:hover { background:#2c5f8a; }
+  button:disabled { opacity:.55; cursor:not-allowed; }
+  .status { font-size:13px; color:#7f8c8d; margin-top:10px; min-height:20px; }
 
-  section { background: #fff; border-radius: 10px; padding: 24px; margin-bottom: 24px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
-  section h2 { font-size: 18px; margin-bottom: 16px; color: #1a3a5c; border-bottom: 2px solid #ecf0f1; padding-bottom: 8px; }
+  .cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:14px; margin-bottom:18px; }
+  .card { background:#fff; border-radius:10px; padding:20px; box-shadow:0 2px 8px rgba(0,0,0,.06); border-left:4px solid #2c5f8a; }
+  .card.green { border-left-color:#27ae60; }
+  .card.red { border-left-color:#c0392b; }
+  .card .label { font-size:13px; color:#7f8c8d; margin-bottom:4px; }
+  .card .value { font-size:28px; font-weight:bold; }
 
-  table { width: 100%; border-collapse: collapse; font-size: 14px; }
-  th, td { padding: 10px 8px; text-align: center; border-bottom: 1px solid #ecf0f1; }
-  th { background: #f8f9fa; color: #34495e; font-weight: 600; }
-  tr:hover { background: #f8f9fa; }
-  td.zone { font-weight: 600; color: #1a3a5c; text-align: left; }
+  h2 { font-size:17px; color:#1a3a5c; border-bottom:2px solid #ecf0f1; padding-bottom:7px; margin-bottom:14px; }
+  table { width:100%; border-collapse:collapse; font-size:13.5px; }
+  th, td { padding:9px 6px; text-align:center; border-bottom:1px solid #ecf0f1; }
+  th { background:#f8f9fa; color:#34495e; font-weight:600; }
+  tr:hover { background:#f8f9fa; }
+  td.zone { font-weight:600; color:#1a3a5c; text-align:left; }
+  tr.hl td { background:#fff8e1; }
 
-  .figure { margin-bottom: 28px; }
-  .figure:last-child { margin-bottom: 0; }
-  .figure h3 { font-size: 15px; margin-bottom: 10px; color: #2c3e50; }
-  .figure img { width: 100%; border: 1px solid #ecf0f1; border-radius: 8px; }
-  .figure p { font-size: 13px; color: #7f8c8d; margin-top: 6px; }
+  #chart { width:100%; height:auto; }
+  .legend { font-size:13px; color:#555; margin-top:6px; }
+  .legend i { display:inline-block; width:22px; height:3px; vertical-align:middle; margin:0 6px 2px 14px; }
 
-  .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
-  @media (max-width: 700px) { .info-grid { grid-template-columns: 1fr; } }
-  .info-grid ul { list-style: none; font-size: 13px; }
-  .info-grid li { padding: 4px 0; color: #555; }
-  .info-grid h3 { font-size: 14px; color: #1a3a5c; margin-bottom: 8px; }
+  .figs { display:grid; grid-template-columns:1fr; gap:18px; }
+  .fig img { width:100%; border:1px solid #ecf0f1; border-radius:8px; }
+  .fig p { font-size:12.5px; color:#7f8c8d; margin-top:5px; }
 
-  footer { text-align: center; font-size: 12px; color: #95a5a6; padding: 20px; }
-  .tag { display: inline-block; background: #e8f4f8; color: #2c5f8a; padding: 2px 8px; border-radius: 4px; font-size: 11px; margin: 2px; }
-  .disclaimer { font-size: 12px; color: #95a5a6; margin-top: 10px; }
+  .tag { display:inline-block; background:#e8f4f8; color:#2c5f8a; padding:2px 8px; border-radius:4px; font-size:11.5px; margin:2px; }
+  footer { text-align:center; font-size:12px; color:#95a5a6; padding:18px; }
+  code { background:#eef2f6; padding:1px 6px; border-radius:4px; font-size:12.5px; }
 </style>
 </head>
 <body>
@@ -68,34 +58,68 @@
 
   <header>
     <h1>多因子资产轮动 + 市场择时</h1>
-    <p>量化交易系统 · 回测结果网页展示</p>
-    <div class="meta">
-      <span>回测区间：{{ trade_start }} ~ {{ trade_end }}</span>
-      <span>基准：{{ benchmark_name }}</span>
-      <span>调仓次数：{{ rebalance_count }} 次</span>
-      <span>防御占比：{{ defensive_ratio }}%</span>
-    </div>
+    <p>带后端的 Web 应用 · 网页调参 → 后端实时跑回测</p>
+    <div class="meta" id="meta"></div>
   </header>
+
+  <div class="panel">
+    <div class="controls">
+      <div class="field">
+        <label>动量回看期（交易日）</label>
+        <select id="mom">
+          <option value="63">63（约3月）</option>
+          <option value="84">84（约4月）</option>
+          <option value="126">126（约6月）</option>
+          <option value="189" selected>189（约9月）</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>进攻持仓数 K</label>
+        <select id="k">
+          <option value="2">2</option>
+          <option value="3" selected>3</option>
+          <option value="4">4</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>择时均线窗口</label>
+        <select id="rw">
+          <option value="120">120</option>
+          <option value="200" selected>200</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>额外滑点（bps）</label>
+        <input id="slip" type="number" min="0" max="100" value="0">
+      </div>
+      <div class="field">
+        <label>持仓权重方式</label>
+        <select id="scheme">
+          <option value="equal" selected>等权</option>
+          <option value="inv_vol">波动率倒数加权</option>
+        </select>
+      </div>
+      <button id="runBtn" onclick="runBacktest()">运行回测</button>
+    </div>
+    <div class="status" id="status">正在用默认参数运行……</div>
+  </div>
 
   <div class="cards">
     <div class="card green">
       <div class="label">全样本累计超额收益</div>
-      <div class="value" style="color:#27ae60">+{{ hero.excess }}</div>
-      <div class="sub">基准年化 {{ hero.bench_annual }}</div>
+      <div class="value" id="cardExcess" style="color:#27ae60">-</div>
     </div>
     <div class="card">
       <div class="label">样本外年化收益</div>
-      <div class="value">{{ hero.oos_annual }}</div>
-      <div class="sub">样本外区间未参与参数选择</div>
+      <div class="value" id="cardOosAnnual">-</div>
     </div>
     <div class="card red">
       <div class="label">样本外最大回撤</div>
-      <div class="value" style="color:#c0392b">{{ hero.oos_drawdown }}</div>
-      <div class="sub">择时切入债/金控制回撤</div>
+      <div class="value" id="cardOosDd" style="color:#c0392b">-</div>
     </div>
   </div>
 
-  <section>
+  <div class="panel">
     <h2>绩效指标表（策略 vs 基准）</h2>
     <table>
       <thead>
@@ -104,80 +128,201 @@
           <th>夏普</th><th>Calmar</th><th>基准年化</th><th>超额(累计)</th><th>IR</th>
         </tr>
       </thead>
-      <tbody>
-        {% for r in rows %}
-        <tr>
-          <td class="zone">{{ r.zone }}</td>
-          <td>{{ r.cum }}</td><td>{{ r.annual }}</td><td>{{ r.vol }}</td>
-          <td>{{ r.drawdown }}</td><td>{{ r.sharpe }}</td><td>{{ r.calmar }}</td>
-          <td>{{ r.bench_annual }}</td><td>{{ r.excess }}</td><td>{{ r.ir }}</td>
-        </tr>
-        {% endfor %}
-      </tbody>
+      <tbody id="metricsBody"><tr><td colspan="10">加载中……</td></tr></tbody>
     </table>
-    <p class="disclaimer">结果已扣除单边 0.1% 交易成本；无风险利率 2.5%。</p>
-  </section>
+  </div>
 
-  <section>
-    <h2>回测图表</h2>
-    <div class="figure">
-      <h3>图 1　归一化净值曲线对比</h3>
-      <img src="{{ url_for('static', filename='equity_comparison.png') }}" alt="净值曲线">
-      <p>蓝=策略，红={{ benchmark_name }}基准，灰底=防御区间，纵轴对数。2021 年后策略与基准显著分化。</p>
+  <div class="panel">
+    <h2>归一化净值曲线（后端实时计算）</h2>
+    <svg id="chart" viewBox="0 0 900 340" preserveAspectRatio="none"></svg>
+    <div class="legend">
+      <i style="background:#1f77b4"></i>策略
+      <i style="background:#c0392b"></i><span id="legendBench">基准</span>
+      <span style="color:#95a5a6">（纵轴对数刻度）</span>
     </div>
-    <div class="figure">
-      <h3>图 2　回撤对比</h3>
-      <img src="{{ url_for('static', filename='drawdown.png') }}" alt="回撤曲线">
-      <p>最大回撤 -46.19% 发生在 2015 股灾（暴跌快于均线）；慢熊中择时有效，样本外回撤仅 -14.96%。</p>
-    </div>
-    <div class="figure">
-      <h3>图 3　持仓权重变化</h3>
-      <img src="{{ url_for('static', filename='holdings.png') }}" alt="持仓变化">
-      <p>进攻持权益，防御切债/金，持仓随市场状态清晰切换。</p>
-    </div>
-  </section>
+  </div>
 
-  <section>
-    <h2>策略与系统概览</h2>
-    <div class="info-grid">
-      <div>
-        <h3>策略参数</h3>
-        <ul>
-          <li>动量回看：{{ params.MOM_LOOKBACK }} 日（约 9 个月），剔除近 {{ params.MOM_SKIP }} 日</li>
-          <li>波动率窗口：{{ params.VOL_WINDOW }} 日</li>
-          <li>趋势窗口：{{ params.TREND_WINDOW }} 日均线</li>
-          <li>进攻持仓数 K = {{ params.HOLD_K }}</li>
-          <li>择时均线：{{ params.REGIME_WINDOW }} 日</li>
-          <li>单边成本：{{ (params.ONE_WAY_COST * 100) | round(2) }}%</li>
-          <li>因子权重：mom {{ params.FACTOR_WEIGHTS.mom }} / vol {{ params.FACTOR_WEIGHTS.vol }} / trend {{ params.FACTOR_WEIGHTS.trend }}</li>
-          <li>调仓日平均换手率：{{ avg_turnover }}</li>
-        </ul>
+  <div class="panel">
+    <h2>分年度收益（策略 vs 基准）</h2>
+    <table>
+      <thead><tr><th>年份</th><th>策略收益</th><th>基准收益</th><th>超额收益</th></tr></thead>
+      <tbody id="yearlyBody"><tr><td colspan="4">加载中……</td></tr></tbody>
+    </table>
+  </div>
+
+  <div class="panel">
+    <h2>回测图表（默认参数，配套标注图）</h2>
+    <div class="figs">
+      <div class="fig">
+        <img src="/figures/equity_comparison.png" alt="净值曲线">
+        <p>图 1　归一化净值曲线（灰底=防御区间，虚线=择时切换并标注持仓）</p>
       </div>
-      <div>
-        <h3>资产池（15 只 ETF）</h3>
-        <ul>
-          {% for u in universe %}
-          <li><span class="tag">{{ u }}</span></li>
-          {% endfor %}
-        </ul>
+      <div class="fig">
+        <img src="/figures/drawdown.png" alt="回撤曲线">
+        <p>图 2　回撤对比</p>
+      </div>
+      <div class="fig">
+        <img src="/figures/holdings.png" alt="持仓权重">
+        <p>图 3　持仓权重变化</p>
       </div>
     </div>
-  </section>
+  </div>
 
-  <section>
-    <h2>复现说明</h2>
-    <p style="font-size:14px;color:#555;">
-      安装依赖后运行 <code>python run.py</code> 可复现全部结果（行情已缓存于 <code>results/data/*.csv</code>，无需联网）；
-      运行 <code>python web/app.py</code> 或双击 <code>启动网页.bat</code> 打开本页面。
-      核心策略与回测逻辑在本工程中自行实现，未套用第三方量化仓库；AI 辅助部分已在技术报告中如实披露。
-    </p>
-  </section>
+  <div class="panel">
+    <h2>资产池（15 只 ETF）</h2>
+    <div id="universe"></div>
+  </div>
 
   <footer>
-    《量化交易》课程项目 · 多因子资产轮动 + 市场择时系统<br>
-    本页面为课程作业展示，不构成任何投资建议。
+    《量化交易》课程项目 · 带后端 Web 应用（Flask API + 原生前端）<br>
+    参数回测由本地后端实时计算，数据已缓存，无需联网；本页面不构成任何投资建议。
   </footer>
-
 </div>
+
+<script>
+const $ = id => document.getElementById(id);
+
+function pct(v) { return (v === null || v === undefined) ? '-' : (v * 100).toFixed(2) + '%'; }
+function num(v, d) { return (v === null || v === undefined) ? '-' : Number(v).toFixed(d === undefined ? 3 : d); }
+
+function setLoading(on) {
+  const btn = $('runBtn');
+  btn.disabled = on;
+  btn.textContent = on ? '计算中…' : '运行回测';
+}
+
+async function runBacktest() {
+  const body = {
+    mom: +$('mom').value,
+    k: +$('k').value,
+    regime_window: +$('rw').value,
+    slippage_bps: +$('slip').value,
+    weight_scheme: $('scheme').value,
+  };
+  setLoading(true);
+  $('status').textContent = '后端正在计算……';
+  try {
+    const resp = await fetch('/api/run', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    const json = await resp.json();
+    if (!json.ok) throw new Error(json.error || '后端返回错误');
+    render(json.data);
+    const p = json.data.params;
+    const schemeName = p.weight_scheme === 'inv_vol' ? '波动率倒数加权' : '等权';
+    $('status').textContent =
+      '已完成：mom=' + p.mom + '，K=' + p.k + '，均线=' + p.regime_window +
+      '，滑点=' + p.slippage_bps + 'bps，' + schemeName;
+  } catch (e) {
+    $('status').textContent = '运行失败：' + e.message;
+  } finally {
+    setLoading(false);
+  }
+}
+
+function render(d) {
+  const m = d.metrics, meta = d.meta;
+
+  // 卡片
+  $('cardExcess').textContent = '+' + pct(m['全样本']['超额收益(累计)']);
+  $('cardOosAnnual').textContent = pct(m['样本外']['年化收益率']);
+  $('cardOosDd').textContent = pct(m['样本外']['最大回撤']);
+
+  // 顶部 meta
+  $('meta').innerHTML =
+    '<span>回测区间：' + meta.trade_start + ' ~ ' + meta.trade_end + '</span>' +
+    '<span>基准：' + meta.benchmark_name + '</span>' +
+    '<span>调仓次数：' + meta.rebalance_count + '</span>' +
+    '<span>防御占比：' + (meta.defensive_days / (meta.risk_days + meta.defensive_days) * 100).toFixed(1) + '%</span>' +
+    '<span>平均换手率：' + pct(meta.avg_turnover) + '</span>';
+  $('legendBench').textContent = meta.benchmark_name + '基准';
+
+  // 指标表
+  let rows = '';
+  ['全样本', '样本内', '样本外'].forEach(function (z) {
+    const x = m[z];
+    rows += '<tr>' +
+      '<td class="zone">' + z + '</td>' +
+      '<td>' + pct(x['累计收益率']) + '</td>' +
+      '<td>' + pct(x['年化收益率']) + '</td>' +
+      '<td>' + pct(x['年化波动率']) + '</td>' +
+      '<td>' + pct(x['最大回撤']) + '</td>' +
+      '<td>' + num(x['夏普比率']) + '</td>' +
+      '<td>' + num(x['Calmar比率']) + '</td>' +
+      '<td>' + pct(x['基准年化收益']) + '</td>' +
+      '<td>' + pct(x['超额收益(累计)']) + '</td>' +
+      '<td>' + num(x['信息比率IR']) + '</td>' +
+      '</tr>';
+  });
+  $('metricsBody').innerHTML = rows;
+
+  // 分年度表
+  let yrows = '';
+  d.yearly.forEach(function (y) {
+    const hl = y.excess >= 0.15 ? ' class="hl"' : '';
+    yrows += '<tr' + hl + '>' +
+      '<td>' + y.year + '</td>' +
+      '<td>' + (y.strategy * 100).toFixed(2) + '%</td>' +
+      '<td>' + (y.benchmark * 100).toFixed(2) + '%</td>' +
+      '<td>' + (y.excess * 100).toFixed(2) + '%</td>' +
+      '</tr>';
+  });
+  $('yearlyBody').innerHTML = yrows || '<tr><td colspan="4">无数据</td></tr>';
+
+  // 资产池
+  $('universe').innerHTML = d.universe.map(function (u) {
+    return '<span class="tag">' + u.code + ' ' + u.name + '</span>';
+  }).join('');
+
+  // 净值曲线
+  drawChart(d.nav);
+}
+
+function drawChart(nav) {
+  const W = 900, H = 340, padL = 52, padR = 16, padT = 16, padB = 30;
+  const s = nav.strategy, b = nav.benchmark, dates = nav.dates, n = dates.length;
+  if (!n) { $('chart').innerHTML = ''; return; }
+
+  const all = s.concat(b).filter(function (v) { return v > 0; });
+  if (!all.length) { $('chart').innerHTML = ''; return; }
+  const lmin = Math.log(Math.min.apply(null, all));
+  const lmax = Math.log(Math.max.apply(null, all));
+
+  function X(i) { return padL + (n <= 1 ? 0 : (i / (n - 1)) * (W - padL - padR)); }
+  function Y(v) { return padT + (1 - (Math.log(v) - lmin) / ((lmax - lmin) || 1)) * (H - padT - padB); }
+  function poly(arr) {
+    return arr.map(function (v, i) { return X(i).toFixed(1) + ',' + Y(v).toFixed(2); }).join(' ');
+  }
+
+  let e = [];
+  // 水平网格 + 纵轴刻度
+  for (let g = 0; g <= 4; g++) {
+    const yy = padT + g * (H - padT - padB) / 4;
+    const val = Math.exp(lmax - (lmax - lmin) * g / 4);
+    e.push('<line x1="' + padL + '" y1="' + yy + '" x2="' + (W - padR) + '" y2="' + yy + '" stroke="#eef1f4"/>');
+    e.push('<text x="' + (padL - 6) + '" y="' + (yy + 4) + '" text-anchor="end" font-size="11" fill="#95a5a6">' + val.toFixed(2) + '</text>');
+  }
+  // 年份刻度
+  let lastYear = null;
+  dates.forEach(function (ds, i) {
+    const yr = ds.slice(0, 4);
+    if (yr !== lastYear) {
+      lastYear = yr;
+      const xx = X(i);
+      e.push('<line x1="' + xx + '" y1="' + (H - padB) + '" x2="' + xx + '" y2="' + (H - padB + 4) + '" stroke="#aaa"/>');
+      e.push('<text x="' + xx + '" y="' + (H - padB + 18) + '" text-anchor="middle" font-size="11" fill="#95a5a6">' + yr + '</text>');
+    }
+  });
+  // 两条曲线
+  e.push('<polyline fill="none" stroke="#c0392b" stroke-width="1.4" points="' + poly(b) + '"/>');
+  e.push('<polyline fill="none" stroke="#1f77b4" stroke-width="1.9" points="' + poly(s) + '"/>');
+  $('chart').innerHTML = e.join('');
+}
+
+// 页面加载后自动用默认参数跑一次
+window.addEventListener('DOMContentLoaded', runBacktest);
+</script>
 </body>
 </html>

@@ -46,8 +46,8 @@ quant_rotation/
 ├── output/
 │   └── plotting.py          # 【展示层】净值对比、回撤、持仓图
 ├── web/
-│   ├── app.py               # 【网页层】Flask 薄后端，读取 results 渲染页面
-│   └── templates/index.html # 网页展示页（指标表 + 回测图表）
+│   ├── app.py               # 【网页层】Flask 后端：POST /api/run 接收参数实时跑回测
+│   └── templates/index.html # 交互页：调参面板 + 指标表 + 净值曲线 + 逐年收益
 └── results/
     ├── data/                # 行情缓存 + metrics/holdings/robustness/yearly_returns/iteration 等 CSV
     └── figures/             # 生成的图表
@@ -72,8 +72,8 @@ python analysis.py
 # 4. 可选：成本敏感性与信号迭代实验
 python iteration.py
 
-# 5. 可选：启动网页版展示（浏览器查看指标表与回测图表）
-python web/app.py        # 命令行启动；或直接双击 启动网页.bat
+# 5. 可选：启动带后端的 Web 应用（网页调参 → 后端实时跑回测）
+python web/app.py        # 或直接双击 启动网页.bat；浏览器打开 http://127.0.0.1:5000
 ```
 
 
