@@ -42,6 +42,9 @@ quant_rotation/
 │   └── metrics.py           # 【回测层】累计/年化/回撤/夏普/Calmar/IR 等指标
 ├── output/
 │   └── plotting.py          # 【展示层】净值对比、回撤、持仓图
+├── web/
+│   ├── app.py               # 【网页层】Flask 薄后端，读取 results 渲染页面
+│   └── templates/index.html # 网页展示页（指标表 + 回测图表）
 └── results/
     ├── data/                # 行情缓存 + metrics.csv + holdings.csv + robustness.csv
     └── figures/             # 生成的图表
@@ -62,7 +65,11 @@ python run.py
 
 # 3. 可选：参数稳健性分析
 python analysis.py
+
+# 4. 可选：启动网页版展示（浏览器查看指标表与回测图表）
+python web/app.py        # 命令行启动；或直接双击 启动网页.bat
 ```
+
 
 运行后在 `results/` 下得到：
 - `data/metrics.csv` —— 全样本 / 样本内 / 样本外绩效指标表

@@ -4,3 +4,5 @@ pandas>=2.0
 numpy>=1.24
 matplotlib>=3.7
 akshare>=1.10
+# 网页版展示层（可选）
+flask>=2.0
