@@ -14,7 +14,8 @@ import config  # 全局配置：每年交易日数、无风险利率等
 
 
 def _years(nav: pd.Series) -> float:
-    return len(nav) / config.TRADING_DAYS  # 用"样本天数 ÷ 每年交易日数"估算持有年数（用于年化换算）
+    # 年数应按"收益区间数"算：N 个净值点之间只有 N-1 段收益，故用 (len-1)/每年交易日数
+    return (len(nav) - 1) / config.TRADING_DAYS
 
 
 def cumulative_return(nav: pd.Series) -> float:

@@ -35,11 +35,32 @@ def fetch_etf_daily(code: str, start: str, end: str, use_cache: bool = True) -> 
     cache_path = os.path.join(config.DATA_DIR, f"{code}.csv")  # 缓存文件路径：results/data/<代码>.csv
     if use_cache and os.path.exists(cache_path):  # 允许用缓存且缓存文件确实存在 → 尝试读缓存
         df = pd.read_csv(cache_path, parse_dates=["date"], index_col="date")  # 读 CSV，把 date 解析成日期并设为索引
-        # 若缓存已覆盖请求区间，直接返回
-        if len(df) and df.index.min() <= pd.Timestamp(start) and df.index.max() >= pd.Timestamp(end):  # 缓存首尾日期完整覆盖请求区间
-            return df.loc[start:end]  # 只截取所需区间返回，省去一次联网请求
+        # 缓存是否足够用，不能盲目要求"从 DATA_START（2012 年）开始"：
+        # 很多 ETF 本身上市就晚（如医疗 ETF 2019 年上市），根本不存在更早的数据，
+        # 联网重下也补不出来，反而会在无网/无 akshare 时直接失败。
+        # 因此判断口径改为：
+        #   1) 终点：缓存覆盖到回测结束日（留 7 天容忍节假日）；
+        #   2) 历史长度：不少于因子预热所需的最长窗口，保证至少能算出一次有效因子。
+        # 各资产"何时开始可入选"由策略层的 MIN_HISTORY 逐日控制，不在这里一刀切。
+        need_hist = max(
+            config.MIN_HISTORY,                      # 配置里的最少历史要求
+            config.MOM_LOOKBACK + config.MOM_SKIP,   # 动量所需最长回看
+            config.TREND_WINDOW,                     # 趋势均线窗口
+            config.VOL_WINDOW,                       # 波动率窗口
+        )
+        covers_end = len(df) > 0 and df.index.max() >= pd.Timestamp(end) - pd.Timedelta(days=7)  # 是否覆盖到终点
+        enough_hist = len(df) >= need_hist  # 历史长度是否够预热
+        if covers_end and enough_hist:  # 两个条件都满足 → 直接用缓存，完全不联网
+            return df.loc[start:end]  # 只截取所需区间返回
 
-    import akshare as ak  # 延迟导入：只有真正要联网时才加载 akshare，有缓存时启动更快
+    try:
+        import akshare as ak  # 延迟导入：只有真正需要联网时才加载 akshare
+    except ImportError as exc:  # 没装 akshare 且缓存不够用：给出可操作的报错，而不是裸 ModuleNotFoundError
+        raise RuntimeError(
+            f"{code} 无可用缓存或缓存区间不足，且当前环境未安装 akshare，无法联网补数据。"
+            f"请执行 pip install akshare，或补齐 results/data/{code}.csv"
+            f"（需覆盖到回测结束日 {config.TRADE_END}）。"
+        ) from exc
     # 日期格式转为 akshare 需要的 YYYYMMDD
     s = pd.Timestamp(start).strftime("%Y%m%d")  # 起始日期格式化成 20150101 这种形式
     e = pd.Timestamp(end).strftime("%Y%m%d")  # 结束日期格式化成 20251031 这种形式

@@ -2,7 +2,7 @@
 回测引擎 (Backtest Engine)
 ==========================
 向量化事件回测内核（非静态页面）：
-  - 把调仓日的目标权重前推填充为日频权重，并做 1 日错位(shfit)以杜绝前视偏差；
+  - 把调仓日的目标权重前推填充为日频权重，并做 EXEC_LAG 日错位(shift)以避免使用未来信息；
   - 按每日实际持仓计算组合收益，调仓日按换手率扣除单边交易成本；
   - 输出策略净值、基准净值（均在回测起点归一化到 1.0）、日收益率、换手率等。
 
@@ -50,14 +50,21 @@ def run_backtest(prices: pd.DataFrame, benchmark: pd.Series,
 
     # --- 构造日频权重：调仓权重前推填充，再整体后移 1 日 ---
     w_daily = weights.reindex(trade_dates).ffill().fillna(0.0)  # 对齐到每个交易日并前向填充：两个调仓日之间沿用上次的目标权重；开头无权重处视为空仓
-    w_daily = w_daily.shift(1).fillna(0.0)   # t 日收益用 t-1 日可知的权重
+    # 后移 EXEC_LAG 日：t 日收盘后才得到信号，最快只能 t+1 日成交，所以 t 日收益仍用 t-1 日权重
+    w_daily = w_daily.shift(config.EXEC_LAG).fillna(0.0)
 
     # 对齐收益到交易窗口
     ret = ret_all.loc[trade_dates].reindex(columns=w_daily.columns).fillna(0.0)  # 只取回测区间收益，并按权重列顺序对齐资产；缺失收益按 0 处理
 
     # --- 换手率与交易成本 ---
-    w_prev = w_daily.shift(1).fillna(0.0)  # 昨日实际持仓权重（首日视为空仓）
-    turnover = (w_daily - w_prev).abs().sum(axis=1) / 2.0  # 单边换手率：各资产权重变动绝对值之和的一半（买入额≈卖出额）
+    # 把"现金"也当作一个资产列参与换手计算：现金权重 = 1 - 各风险资产权重之和。
+    # 若只算资产列，从空仓（100% 现金）首次建仓时，现金减少的那部分没有被计入，
+    # 会把首次建仓的单边换手率低估一半（100% 买入被算成 50%）。
+    w_with_cash = w_daily.copy()  # 复制一份，避免污染下游使用的 w_daily（不含现金列）
+    w_with_cash["__CASH__"] = 1.0 - w_daily.sum(axis=1)  # 隐含现金仓位：资产没占满的部分
+    w_prev = w_with_cash.shift(1).fillna(0.0)  # 昨日持仓（含现金）；回测首日视为空仓
+    turnover = (w_with_cash - w_prev).abs().sum(axis=1) / 2.0  # 单边换手率：含现金后各仓位变动绝对值之和的一半
+    turnover.iloc[0] = 0.0  # 回测首日不产生真实交易，避免把初始状态误算成一次换手
     # 交易成本由 Broker 统一给出（佣金 + 滑点），默认与旧版完全一致
     cost = turnover * broker.cost_rate()  # 成本 = 单边换手率 × 单位换手成本率
 
