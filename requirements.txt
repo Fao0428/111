@@ -1,0 +1,6 @@
+# 量化交易系统依赖
+# 推荐 Python 3.9+
+pandas>=2.0
+numpy>=1.24
+matplotlib>=3.7
+akshare>=1.10
