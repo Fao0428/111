@@ -8,19 +8,20 @@
 
 回测结果随后送入 metrics 计算指标、送入 output 绘图。
 """
-from __future__ import annotations
+from __future__ import annotations  # 延迟解析类型注解，允许注解里直接写尚未定义的类名
 
-import numpy as np
-import pandas as pd
+import numpy as np   # 数值计算：这里主要用 nan 等常量
+import pandas as pd  # 时间序列与表格：Series / DataFrame / pct_change 等
 
-import config
-from backtest import metrics
-from backtest.broker import Broker
+import config                       # 项目全局配置（回测起止日期、交易日数、样本内终点等）
+from backtest import metrics        # 绩效指标计算模块，用于分区间汇总指标
+from backtest.broker import Broker  # 交易成本模型（佣金 + 滑点）
 
 
 class BacktestResult:
     """打包回测产物，便于下游取用。"""
     def __init__(self):
+        # 先全部初始化为空，等 run_backtest 算完后逐项赋值
         self.nav: pd.Series = None              # 策略净值（起点=1）
         self.nav_bm: pd.Series = None           # 基准净值（起点=1）
         self.returns: pd.Series = None          # 策略日收益率
@@ -40,74 +41,74 @@ def run_backtest(prices: pd.DataFrame, benchmark: pd.Series,
     regime            : 调仓日市场状态
     broker            : 交易成本模型；默认使用 config 中的佣金与滑点
     """
-    broker = broker or Broker.default()
+    broker = broker or Broker.default()  # 未传入成本模型时，用 config 中默认的佣金率与滑点
     # 交易窗口（含预热期数据仅用于计算，净值从 TRADE_START 起算）
-    trade_dates = prices.loc[config.TRADE_START:config.TRADE_END].index
+    trade_dates = prices.loc[config.TRADE_START:config.TRADE_END].index  # 截取回测区间内的全部交易日，作为统一时间轴
 
     # 日收益率（全历史）
-    ret_all = prices.pct_change(fill_method=None)
+    ret_all = prices.pct_change(fill_method=None)  # 逐日简单收益率；fill_method=None 表示不填补缺失价，避免造出假收益
 
     # --- 构造日频权重：调仓权重前推填充，再整体后移 1 日 ---
-    w_daily = weights.reindex(trade_dates).ffill().fillna(0.0)
+    w_daily = weights.reindex(trade_dates).ffill().fillna(0.0)  # 对齐到每个交易日并前向填充：两个调仓日之间沿用上次的目标权重；开头无权重处视为空仓
     w_daily = w_daily.shift(1).fillna(0.0)   # t 日收益用 t-1 日可知的权重
 
     # 对齐收益到交易窗口
-    ret = ret_all.loc[trade_dates].reindex(columns=w_daily.columns).fillna(0.0)
+    ret = ret_all.loc[trade_dates].reindex(columns=w_daily.columns).fillna(0.0)  # 只取回测区间收益，并按权重列顺序对齐资产；缺失收益按 0 处理
 
     # --- 换手率与交易成本 ---
-    w_prev = w_daily.shift(1).fillna(0.0)
-    turnover = (w_daily - w_prev).abs().sum(axis=1) / 2.0
+    w_prev = w_daily.shift(1).fillna(0.0)  # 昨日实际持仓权重（首日视为空仓）
+    turnover = (w_daily - w_prev).abs().sum(axis=1) / 2.0  # 单边换手率：各资产权重变动绝对值之和的一半（买入额≈卖出额）
     # 交易成本由 Broker 统一给出（佣金 + 滑点），默认与旧版完全一致
-    cost = turnover * broker.cost_rate()
+    cost = turnover * broker.cost_rate()  # 成本 = 单边换手率 × 单位换手成本率
 
     # --- 组合日收益 = 持仓收益 - 交易成本 ---
-    port_ret = (w_daily * ret).sum(axis=1) - cost
-    port_ret.name = "strategy"
+    port_ret = (w_daily * ret).sum(axis=1) - cost  # 权重×各资产日收益后横向加总，再扣掉当日交易成本
+    port_ret.name = "strategy"  # 命名，便于后续拼接/绘图时区分策略与基准
 
     # --- 净值：起点归一化到 1.0 ---
-    nav = (1.0 + port_ret).cumprod()
+    nav = (1.0 + port_ret).cumprod()  # 日收益逐日复利累乘，得到净值曲线
     # 强制起点为 1（第一日若全现金则为 1）
-    nav = nav / nav.iloc[0] if nav.iloc[0] != 0 else nav
+    nav = nav / nav.iloc[0] if nav.iloc[0] != 0 else nav  # 除以首日净值做归一化；若首值为 0 则原样返回（防止除零）
 
     # --- 基准净值 ---
-    bm_ret_all = benchmark.pct_change(fill_method=None).fillna(0.0)
-    bm_ret = bm_ret_all.loc[trade_dates]
-    nav_bm = (1.0 + bm_ret).cumprod()
-    nav_bm = nav_bm / nav_bm.iloc[0]
+    bm_ret_all = benchmark.pct_change(fill_method=None).fillna(0.0)  # 基准指数逐日收益率，首日等缺失收益补 0
+    bm_ret = bm_ret_all.loc[trade_dates]  # 对齐到与策略相同的交易日区间
+    nav_bm = (1.0 + bm_ret).cumprod()  # 基准收益同样复利累乘成净值
+    nav_bm = nav_bm / nav_bm.iloc[0]  # 基准净值也归一化到起点 1.0，方便与策略直接比较
 
     # --- 日频市场状态（前推填充） ---
-    regime_daily = regime.reindex(trade_dates).ffill()
+    regime_daily = regime.reindex(trade_dates).ffill()  # 调仓日的市场状态前向填充到每一天，供绘图/分析使用
 
-    res = BacktestResult()
-    res.nav = nav
-    res.nav_bm = nav_bm
-    res.returns = port_ret
-    res.returns_bm = bm_ret
-    res.weights = w_daily
-    res.turnover = turnover
-    res.regime = regime_daily
-    res.holdings = holdings
-    return res
+    res = BacktestResult()  # 创建结果容器
+    res.nav = nav  # 填入策略净值
+    res.nav_bm = nav_bm  # 填入基准净值
+    res.returns = port_ret  # 填入策略日收益率（已扣成本）
+    res.returns_bm = bm_ret  # 填入基准日收益率
+    res.weights = w_daily  # 填入日频权重（已滞后 1 日）
+    res.turnover = turnover  # 填入每日换手率
+    res.regime = regime_daily  # 填入日频市场状态
+    res.holdings = holdings  # 填入调仓持仓明细
+    return res  # 返回打包好的回测结果
 
 
 def metrics_by_period(res: BacktestResult) -> dict:
     """分别计算全样本 / 样本内 / 样本外的指标，返回嵌套字典。"""
     def sub(s: pd.Series, start, end):
-        return s.loc[start:end]
+        return s.loc[start:end]  # 小工具：按日期区间切片（闭区间）
 
     periods = {
-        "全样本": (config.TRADE_START, config.TRADE_END),
-        "样本内": (config.TRADE_START, config.IN_SAMPLE_END),
-        "样本外": (pd.Timestamp(config.IN_SAMPLE_END) + pd.Timedelta(days=1), config.TRADE_END),
+        "全样本": (config.TRADE_START, config.TRADE_END),  # 全区间：整个回测窗口
+        "样本内": (config.TRADE_START, config.IN_SAMPLE_END),  # 样本内：用于参数拟合的区间
+        "样本外": (pd.Timestamp(config.IN_SAMPLE_END) + pd.Timedelta(days=1), config.TRADE_END),  # 样本外：紧接样本内结束日之后一天开始
     }
-    out = {}
-    for name, (s, e) in periods.items():
-        nav = sub(res.nav, s, e)
-        ret = sub(res.returns, s, e)
-        nav_bm = sub(res.nav_bm, s, e)
-        ret_bm = sub(res.returns_bm, s, e)
+    out = {}  # 存放三个区间各自的指标字典
+    for name, (s, e) in periods.items():  # 逐个区间遍历
+        nav = sub(res.nav, s, e)  # 取该区间的策略净值
+        ret = sub(res.returns, s, e)  # 取该区间的策略日收益
+        nav_bm = sub(res.nav_bm, s, e)  # 取该区间的基准净值
+        ret_bm = sub(res.returns_bm, s, e)  # 取该区间的基准日收益
         # 归一化子区间起点为 1（便于看该区间自身收益）
-        nav = nav / nav.iloc[0]
-        nav_bm = nav_bm / nav_bm.iloc[0]
-        out[name] = metrics.compute_metrics(nav, ret, nav_bm, ret_bm)
-    return out
+        nav = nav / nav.iloc[0]  # 策略净值按区间首日重新归一
+        nav_bm = nav_bm / nav_bm.iloc[0]  # 基准净值按区间首日重新归一
+        out[name] = metrics.compute_metrics(nav, ret, nav_bm, ret_bm)  # 交给 metrics 统一算出该区间全部指标
+    return out  # 返回 {"全样本": {...}, "样本内": {...}, "样本外": {...}}
