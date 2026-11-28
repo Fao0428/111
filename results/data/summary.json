@@ -29,6 +29,8 @@
     "HOLD_K": 3,
     "REGIME_WINDOW": 200,
     "ONE_WAY_COST": 0.001,
+    "SLIPPAGE_BPS": 0.0,
+    "WEIGHT_SCHEME": "equal",
     "FACTOR_WEIGHTS": {
       "mom": 1.0,
       "vol": 1.0,

@@ -24,6 +24,7 @@ import config
 from data.data_loader import build_price_matrix, load_benchmark
 from strategy.strategy import generate_target_weights
 from backtest.engine import run_backtest, metrics_by_period
+from backtest import analyzers
 from output.plotting import make_all_figures
 
 
@@ -57,6 +58,10 @@ def main():
     print(f"  策略期末净值: {res.nav.iloc[-1]:.4f}, 基准期末净值: {res.nav_bm.iloc[-1]:.4f}")
     avg_turnover = res.turnover[res.turnover > 0].mean()
     print(f"  调仓日平均换手率: {avg_turnover*100:.2f}%")
+
+    # 数值自检：净值不应出现 NaN 或非正值，否则说明权重/收益率对齐有误
+    assert not res.nav.isna().any(), "净值出现 NaN，请检查权重与收益对齐"
+    assert (res.nav > 0).all(), "净值出现非正值，请检查成本或收益计算"
 
     # 4) 指标 + 图表
     print("\n[4/4] 输出：计算指标、绘制图表 ...")
@@ -102,6 +107,12 @@ def main():
     holdings_df.to_csv(holdings_csv, index=False, encoding="utf-8-sig")
     print(f"持仓明细已保存: {holdings_csv}")
 
+    # 分析器：分年度收益（借鉴 backtrader TimeReturn 的独立分析器设计）
+    yearly = analyzers.yearly_table(res.nav, res.nav_bm)
+    yearly_csv = os.path.join(config.DATA_DIR, "yearly_returns.csv")
+    yearly.to_csv(yearly_csv, encoding="utf-8-sig")
+    print(f"分年度收益已保存: {yearly_csv}")
+
     # 绘图
     figs = make_all_figures(res)
     for name, p in figs.items():
@@ -120,6 +131,8 @@ def main():
             "VOL_WINDOW": config.VOL_WINDOW, "TREND_WINDOW": config.TREND_WINDOW,
             "HOLD_K": config.HOLD_K, "REGIME_WINDOW": config.REGIME_WINDOW,
             "ONE_WAY_COST": config.ONE_WAY_COST,
+            "SLIPPAGE_BPS": config.SLIPPAGE_BPS,
+            "WEIGHT_SCHEME": config.WEIGHT_SCHEME,
             "FACTOR_WEIGHTS": config.FACTOR_WEIGHTS,
             "DEFENSIVE_ASSETS": config.DEFENSIVE_ASSETS,
         },

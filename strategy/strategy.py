@@ -114,12 +114,28 @@ def generate_target_weights(
 
         ranked = score.loc[t, candidates].sort_values(ascending=False)
         chosen = ranked.head(k).index.tolist()
-        weight = 1.0 / len(chosen)
-        weights.loc[t, chosen] = weight
+
+        # 权重方式：等权(equal) / 波动率倒数加权(inv_vol，信号迭代实验)
+        if config.WEIGHT_SCHEME == "inv_vol":
+            vols = vol.loc[t, chosen].astype(float)
+            inv = 1.0 / vols.replace(0.0, np.nan)
+            inv = inv.replace([np.inf, -np.inf], np.nan)
+            if inv.notna().sum() == 0:
+                # 全部缺失波动率 → 退回等权，避免丢资产
+                w_map = {c: 1.0 / len(chosen) for c in chosen}
+            else:
+                # 个别资产波动率缺失时用有效资产的均值填补，保证不丢持仓
+                inv = inv.fillna(inv.mean())
+                w_map = (inv / inv.sum()).to_dict()
+        else:
+            w_map = {c: 1.0 / len(chosen) for c in chosen}
+
+        for c, wv in w_map.items():
+            weights.loc[t, c] = wv
 
         # 记录持仓（含得分，便于报告标注买卖点）
         holds = [{"code": c, "name": config.UNIVERSE.get(c, c),
-                  "weight": round(weight, 4), "score": round(float(ranked[c]), 4)}
+                  "weight": round(w_map[c], 4), "score": round(float(ranked[c]), 4)}
                  for c in chosen]
         holdings.append({"date": t, "regime": state, "holds": holds})
 

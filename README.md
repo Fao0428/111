@@ -30,6 +30,7 @@ quant_rotation/
 ├── config.py                # 全局参数集中管理（资产池 / 因子参数 / 成本 / 区间）
 ├── run.py                   # 主入口：数据 → 策略 → 回测 → 指标 → 图表
 ├── analysis.py              # 参数稳健性分析（样本内网格搜索）
+├── iteration.py             # 成本敏感性与信号迭代实验
 ├── requirements.txt
 ├── README.md
 ├── data/
@@ -39,14 +40,16 @@ quant_rotation/
 │   └── strategy.py          # 【信号层】复合打分 + 择时 → 目标权重
 ├── backtest/
 │   ├── engine.py            # 【回测层】向量回测内核（权重前推、换手、成本、净值）
-│   └── metrics.py           # 【回测层】累计/年化/回撤/夏普/Calmar/IR 等指标
+│   ├── broker.py            # 【回测层】交易成本模型（佣金 + 滑点，借鉴 backtrader Broker）
+│   ├── metrics.py           # 【回测层】累计/年化/回撤/夏普/Calmar/IR 等指标
+│   └── analyzers.py         # 【回测层】分年度收益、滚动夏普等分析器（借鉴 Analyzer）
 ├── output/
 │   └── plotting.py          # 【展示层】净值对比、回撤、持仓图
 ├── web/
 │   ├── app.py               # 【网页层】Flask 薄后端，读取 results 渲染页面
 │   └── templates/index.html # 网页展示页（指标表 + 回测图表）
 └── results/
-    ├── data/                # 行情缓存 + metrics.csv + holdings.csv + robustness.csv
+    ├── data/                # 行情缓存 + metrics/holdings/robustness/yearly_returns/iteration 等 CSV
     └── figures/             # 生成的图表
 ```
 
@@ -66,7 +69,10 @@ python run.py
 # 3. 可选：参数稳健性分析
 python analysis.py
 
-# 4. 可选：启动网页版展示（浏览器查看指标表与回测图表）
+# 4. 可选：成本敏感性与信号迭代实验
+python iteration.py
+
+# 5. 可选：启动网页版展示（浏览器查看指标表与回测图表）
 python web/app.py        # 命令行启动；或直接双击 启动网页.bat
 ```
 
@@ -75,6 +81,8 @@ python web/app.py        # 命令行启动；或直接双击 启动网页.bat
 - `data/metrics.csv` —— 全样本 / 样本内 / 样本外绩效指标表
 - `data/holdings.csv` —— 每次调仓的持仓明细（用于标注买卖点）
 - `data/robustness.csv` —— 参数稳健性表（运行 analysis.py 后）
+- `data/yearly_returns.csv` —— 策略 vs 基准分年度收益
+- `data/iteration.csv` —— 成本敏感性与信号迭代结果（运行 iteration.py 后）
 - `figures/equity_comparison.png` —— 归一化净值对比（标注择时切换与持仓）
 - `figures/drawdown.png` —— 回撤对比
 - `figures/holdings.png` —— 持仓权重变化
@@ -102,6 +110,21 @@ python web/app.py        # 命令行启动；或直接双击 启动网页.bat
 - **参数稳健性**：在样本内对动量回看期 / 持仓数 / 均线窗口做 24 组网格搜索（`analysis.py`）。样本内夏普排名前两位均为 mom=189、K=2；mom=189 在 K=2/3/4 下样本外均为正收益。最终 K=3 是收益、分散化与可解释性的折中，并非所有指标的单点最优，也不能据此完全排除过拟合。
 - **诚实对待回撤**：最大回撤发生在 2015 年股灾（暴跌速度快于 200 日均线反应）；在 2018、2022–2024 等慢熊中择时均有效回避，样本外最大回撤仅 -14.96%。
 
+### 5.1 开源项目设计借鉴（backtrader）
+
+通读 backtrader 官方文档与核心组件后，提炼并落地了以下设计要点（仅借鉴设计思想，代码自行实现，未复制源码）：
+
+- **单一编排器（Cerebro）** → 本项目 `run.py` 统一装配数据、策略、成本与分析器
+- **数据/策略解耦（Data Feed / Strategy）** → `data/` 与 `strategy/` 互不依赖，可替换数据源
+- **成本独立建模（Broker）** → 新增 `backtest/broker.py`，佣金与滑点可替换，支持成本敏感性实验
+- **分析器可插拔（Analyzer）** → 新增 `backtest/analyzers.py`，输出分年度收益与滚动夏普
+- **事件驱动 vs 向量化** → 保留向量化实现，用秒级速度换取可复现性；这是明确取舍，已在报告中说明
+
+### 5.2 迭代实验结论（`iteration.py`）
+
+- **成本敏感性**：佣金 0.1% 叠加至 20bps 滑点，样本外年化仅由 10.32% 降至 9.69%，超额收益并非零成本幻觉
+- **信号迭代**：波动率倒数加权（inv_vol）把样本外夏普由 0.822 提到 0.850、回撤由 -14.96% 收窄到 -11.84%，但全样本年化从 12.19% 降至 5.64%（过度超配债券/黄金）；权衡后保留等权，inv_vol 作为可切换对照项
+
 ---
 
 ## 六、关于 AI 辅助的声明
@@ -109,7 +132,8 @@ python web/app.py        # 命令行启动；或直接双击 启动网页.bat
 本项目使用 AI 编程助手辅助提出策略方案、搭建工程、实现代码、调试回测并润色文档。项目组对系统进行了实际运行与结果核对，并围绕数据来源、因子公式、参数选择和回测结果开展复核与答辩学习。
 - 核心策略与回测逻辑在本项目工程中实现，未直接套用任何第三方量化仓库；
 - AI 参与部分按课程要求如实披露，不将 AI 生成内容表述为完全人工独立开发；
-- 所有回测数据均来自公开免费数据源（akshare），结果可复现。
+- 所有回测数据均来自公开免费数据源（akshare），结果可复现；
+- 开源设计借鉴梳理、`backtest/broker.py`、`backtest/analyzers.py` 与 `iteration.py` 亦由 AI 辅助完成，项目组已逐段阅读并可在答辩中解释其逻辑。
 
 ---
 

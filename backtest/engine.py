@@ -15,6 +15,7 @@ import pandas as pd
 
 import config
 from backtest import metrics
+from backtest.broker import Broker
 
 
 class BacktestResult:
@@ -32,12 +33,14 @@ class BacktestResult:
 
 def run_backtest(prices: pd.DataFrame, benchmark: pd.Series,
                  weights: pd.DataFrame, regime: pd.Series,
-                 holdings: list[dict]) -> BacktestResult:
+                 holdings: list[dict], broker: Broker = None) -> BacktestResult:
     """
     prices / benchmark : 从 DATA_START 开始的全历史（含预热期）
     weights           : 调仓日目标权重（index=调仓日）
     regime            : 调仓日市场状态
+    broker            : 交易成本模型；默认使用 config 中的佣金与滑点
     """
+    broker = broker or Broker.default()
     # 交易窗口（含预热期数据仅用于计算，净值从 TRADE_START 起算）
     trade_dates = prices.loc[config.TRADE_START:config.TRADE_END].index
 
@@ -54,7 +57,8 @@ def run_backtest(prices: pd.DataFrame, benchmark: pd.Series,
     # --- 换手率与交易成本 ---
     w_prev = w_daily.shift(1).fillna(0.0)
     turnover = (w_daily - w_prev).abs().sum(axis=1) / 2.0
-    cost = turnover * config.ONE_WAY_COST
+    # 交易成本由 Broker 统一给出（佣金 + 滑点），默认与旧版完全一致
+    cost = turnover * broker.cost_rate()
 
     # --- 组合日收益 = 持仓收益 - 交易成本 ---
     port_ret = (w_daily * ret).sum(axis=1) - cost
