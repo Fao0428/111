@@ -1,0 +1,177 @@
+{
+  "factor_example": {
+    "date": "2023-02-01",
+    "regime": "risk_on",
+    "rows": [
+      {
+        "code": "518880",
+        "name": "黄金ETF",
+        "mom_raw": 0.0265,
+        "z_mom": 1.14,
+        "neg_vol_z": 1.037,
+        "z_trend": 0.249,
+        "score": 2.3021,
+        "chosen": true
+      },
+      {
+        "code": "511260",
+        "name": "十年国债ETF",
+        "mom_raw": 0.0198,
+        "z_mom": 1.043,
+        "neg_vol_z": 1.791,
+        "z_trend": -1.128,
+        "score": 2.269,
+        "chosen": true
+      },
+      {
+        "code": "511010",
+        "name": "国债ETF",
+        "mom_raw": 0.0124,
+        "z_mom": 0.933,
+        "neg_vol_z": 1.872,
+        "z_trend": -1.111,
+        "score": 2.2497,
+        "chosen": true
+      },
+      {
+        "code": "512690",
+        "name": "酒ETF",
+        "mom_raw": 0.0778,
+        "z_mom": 1.892,
+        "neg_vol_z": -1.199,
+        "z_trend": 1.728,
+        "score": 1.5575,
+        "chosen": false
+      },
+      {
+        "code": "512200",
+        "name": "房地产ETF",
+        "mom_raw": -0.0773,
+        "z_mom": -0.382,
+        "neg_vol_z": -1.832,
+        "z_trend": -0.733,
+        "score": -2.5801,
+        "chosen": false
+      },
+      {
+        "code": "515030",
+        "name": "新能源车ETF",
+        "mom_raw": -0.1434,
+        "z_mom": -1.349,
+        "neg_vol_z": -0.939,
+        "z_trend": -0.761,
+        "score": -2.6685,
+        "chosen": false
+      }
+    ],
+    "formula": "score = 1.0·z(MOM) + 1.0·z(−VOL) + 0.5·z(TREND)"
+  },
+  "switch_example": {
+    "before_date": "2021-07-01",
+    "before_regime": "risk_on",
+    "before_holds": [
+      {
+        "code": "512690",
+        "name": "酒ETF",
+        "weight": "33%",
+        "score": 2.8162
+      },
+      {
+        "code": "515030",
+        "name": "新能源车ETF",
+        "weight": "33%",
+        "score": 1.0776
+      },
+      {
+        "code": "511010",
+        "name": "国债ETF",
+        "weight": "33%",
+        "score": 0.9747
+      }
+    ],
+    "after_date": "2021-08-02",
+    "after_regime": "risk_off",
+    "after_holds": [
+      {
+        "code": "511010",
+        "name": "国债ETF",
+        "weight": "50%",
+        "score": 0.8449
+      },
+      {
+        "code": "511260",
+        "name": "十年国债ETF",
+        "weight": "50%",
+        "score": 0.8378
+      }
+    ]
+  },
+  "yearly": [
+    {
+      "year": 2015,
+      "strategy": -3.45,
+      "benchmark": 4.33,
+      "excess": -7.77
+    },
+    {
+      "year": 2016,
+      "strategy": 13.33,
+      "benchmark": -4.55,
+      "excess": 17.88
+    },
+    {
+      "year": 2017,
+      "strategy": 15.54,
+      "benchmark": 27.39,
+      "excess": -11.86
+    },
+    {
+      "year": 2018,
+      "strategy": 3.1,
+      "benchmark": -29.64,
+      "excess": 32.74
+    },
+    {
+      "year": 2019,
+      "strategy": 10.03,
+      "benchmark": 49.9,
+      "excess": -39.86
+    },
+    {
+      "year": 2020,
+      "strategy": 48.74,
+      "benchmark": 31.11,
+      "excess": 17.63
+    },
+    {
+      "year": 2021,
+      "strategy": 2.6,
+      "benchmark": -5.24,
+      "excess": 7.84
+    },
+    {
+      "year": 2022,
+      "strategy": 2.57,
+      "benchmark": -21.37,
+      "excess": 23.95
+    },
+    {
+      "year": 2023,
+      "strategy": -0.54,
+      "benchmark": -10.71,
+      "excess": 10.17
+    },
+    {
+      "year": 2024,
+      "strategy": 13.61,
+      "benchmark": 20.11,
+      "excess": -6.5
+    },
+    {
+      "year": 2025,
+      "strategy": 36.18,
+      "benchmark": 25.28,
+      "excess": 10.9
+    }
+  ]
+}
